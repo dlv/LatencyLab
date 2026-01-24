@@ -1,6 +1,5 @@
 package com.pradolabs.latencylab.repository;
 
-import com.pradolabs.latencylab.model.dto.responses.UserResponse;
 import com.pradolabs.latencylab.model.dto.UserSummary;
 import com.pradolabs.latencylab.model.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;

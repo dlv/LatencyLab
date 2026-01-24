@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: LatencyLab
+
+# Define o nvel de log global
+logging:
+  level:
+    root: INFO
+    # Define nveis especficos para pacotes
+    com.pradolabs.latencylab: DEBUG
+  file:
+    # Salva os logs em um arquivo (gerado na raiz do projeto)
+    name: logs/latencylab.log
+
+  structured:
+    # NOVIDADE 2026 (Spring Boot 3.4+): Ativa logs estruturados em JSON
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
