@@ -1,18 +1,16 @@
 package com.pradolabs.latencylab.repository;
 
-import com.pradolabs.latencylab.model.dto.UserSummary;
 import com.pradolabs.latencylab.model.entities.User;
+import com.pradolabs.latencylab.model.projection.UserSummaryProjection;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
-
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    // Lento: Busca todos os campos
-    List<User> findAll();
-
-    // Rápido: Busca apenas username e email mapeando para o Record
-    @Query("SELECT new com.pradolabs.latencylab.model.dto.UserSummary(u.username, u.email) FROM User u")
-    List<UserSummary> findAllSummaries();
+    // Lento: carrega todos os campos da entidade User (findAll(Pageable) herdado de JpaRepository)
+    // Rápido: busca apenas username e email mapeando para a projeção
+    @Query("SELECT new com.pradolabs.latencylab.model.projection.UserSummaryProjection(u.username, u.email) FROM User u")
+    Page<UserSummaryProjection> findAllSummaries(Pageable pageable);
 }
