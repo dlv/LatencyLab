@@ -12,8 +12,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -113,6 +116,58 @@ class ApiContractTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("invalid_parameter"))
                 .andExpect(jsonPath("$.details[0].field").value("page"));
+    }
+
+    @Test
+    void createUserReturnsCreatedProfileAndPersistsUser() throws Exception {
+        mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "dave",
+                                  "email": "dave@example.com",
+                                  "bio": "Dave bio",
+                                  "profilePictureUrl": "https://example.com/dave.png"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("Location", matchesPattern("/api/v1/users/\\d+/profile")))
+                .andExpect(header().exists("X-Request-Id"))
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.username").value("dave"))
+                .andExpect(jsonPath("$.email").value("dave@example.com"))
+                .andExpect(jsonPath("$.bio").value("Dave bio"))
+                .andExpect(jsonPath("$.profilePictureUrl").value("https://example.com/dave.png"));
+
+        Long createdId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE username = ?", Long.class, "dave");
+
+        mockMvc.perform(get("/api/v1/users/{id}/profile", createdId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(createdId))
+                .andExpect(jsonPath("$.username").value("dave"));
+    }
+
+    @Test
+    void createUserWithInvalidPayloadReturnsValidationProblemDetail() throws Exception {
+        mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": " ",
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Erro de validação"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("validation_error"))
+                .andExpect(jsonPath("$.instance").value("/api/v1/users"))
+                .andExpect(jsonPath("$.requestId").isNotEmpty())
+                .andExpect(jsonPath("$.details", hasSize(2)))
+                .andExpect(jsonPath("$.details[*].field", containsInAnyOrder("username", "email")));
     }
 
     @Test
